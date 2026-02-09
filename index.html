@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PEDE.AI • Comanda</title>
+  <style id="css"></style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>PEDE.AI • Comanda</h1>
+        <div class="muted">Comandas + Troco + Cupons + Status + Histórico + Relatório</div>
+      </div>
+      <div class="row">
+        <a class="pill" href="admin.html">⚙️ Admin</a>
+        <a class="pill" href="painel.html">🧾 Painel</a>
+        <a class="pill" href="relatorio.html">📈 Relatório</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="big">Abrir / entrar em uma comanda</div>
+          <div class="muted">Mesa ou pessoa. Cliente e vendedor podem preencher identificação.</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <input id="codigo" placeholder="Ex: MESA-12 ou JOAO" style="min-width:240px">
+        <button class="primary" onclick="go()">Abrir</button>
+        <a class="pill" href="sessao.html">Gerar código automático</a>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+  import { baseStyles } from "./app.js";
+  document.getElementById("css").textContent = baseStyles();
+  window.go = ()=> {
+    const c = (document.getElementById("codigo").value||"").trim();
+    if(!c) return alert("Informe um código.");
+    location.href = `sessao.html?sessao=${encodeURIComponent(c)}`;
+  };
+</script>
+</body>
+</html>

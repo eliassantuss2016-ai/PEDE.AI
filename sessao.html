@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Sessão • PEDE.AI</title>
+  <style id="css"></style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">
+        <h1>Sessão • <span id="codigo"></span></h1>
+        <div class="row" style="margin-top:6px">
+          <span class="pill">Pedido: <b id="pedidoStatus"></b></span>
+          <span class="pill">Pagamento: <b id="pagStatus"></b></span>
+          <span class="pill" id="sessState"></span>
+        </div>
+        <div class="muted" id="idLine" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <div class="muted">Link da sessão</div>
+        <div class="row" style="margin-top:8px">
+          <input id="link" readonly style="min-width:260px">
+          <button id="copy">Copiar</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <a class="pill" href="index.html">← Início</a>
+          <button class="primary" id="pinBtn">Modo vendedor (PIN)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- ESQUERDA -->
+      <div class="card">
+        <div class="big">Identificação</div>
+        <div class="muted">Cliente e/ou vendedor podem preencher. Vendedor pode ajustar depois.</div>
+
+        <div class="row" style="margin-top:10px">
+          <select id="tipo">
+            <option value="mesa">Mesa</option>
+            <option value="pessoa">Pessoa</option>
+          </select>
+          <input id="identificacao" placeholder="Ex: Mesa 12 / João" style="flex:1;min-width:180px">
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <input id="cliente_nome" placeholder="Nome do cliente (opcional)" style="flex:1;min-width:180px">
+          <input id="cliente_contato" placeholder="Contato (WhatsApp opcional)" style="flex:1;min-width:180px">
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <input id="vendedor_nome" placeholder="Vendedor (opcional)" style="flex:1;min-width:180px">
+          <button class="primary" id="salvarId">Salvar</button>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.10);margin:14px 0">
+
+        <div class="big">Cardápio</div>
+        <div class="row" style="margin-top:10px">
+          <select id="fcat"></select>
+          <input id="busca" placeholder="Buscar..." style="flex:1;min-width:220px">
+        </div>
+        <div id="menu" style="margin-top:10px"></div>
+      </div>
+
+      <!-- DIREITA -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="big">Pedido</div>
+            <div class="muted">Cliente adiciona itens • Vendedor altera status e finaliza pagamento</div>
+          </div>
+        </div>
+
+        <div id="pedido" style="margin-top:10px"></div>
+
+        <div class="row" style="margin-top:12px;justify-content:space-between">
+          <div>
+            <div class="muted">Subtotal</div>
+            <div class="big" id="subtotal">—</div>
+          </div>
+          <div style="text-align:right">
+            <div class="muted">Itens</div>
+            <div class="big" id="qtd">—</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="big">Desconto / Cupom</div>
+          <div class="row" style="margin-top:10px">
+            <input id="cupom" placeholder="Cupom (ex: VIP10)" style="flex:1;min-width:160px">
+            <button id="validarCupom">Validar</button>
+          </div>
+          <div class="muted" id="cupomInfo" style="margin-top:8px">—</div>
+
+          <div class="row" style="margin-top:10px">
+            <input id="descontoManual" placeholder="Desconto manual (R$)" inputmode="decimal" style="width:220px">
+            <input id="servicoPct" placeholder="Serviço % (opcional)" inputmode="decimal" style="width:220px">
+            <button id="recalcular">Recalcular</button>
+          </div>
+
+          <div class="row" style="margin-top:10px;justify-content:space-between">
+            <div>
+              <div class="muted">Total</div>
+              <div class="big" id="total">—</div>
+            </div>
+            <button class="primary" id="abrirPagamento">Fechar / Pagar</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="big">Status (vendedor)</div>
+          <div class="muted">Cliente vê ao vivo.</div>
+          <div class="row" style="margin-top:10px">
+            <button id="stPrep">PREPARANDO</button>
+            <button id="stFeito">FEITO</button>
+            <button id="stEnt">ENTREGUE</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="big">Histórico</div>
+          <div class="muted">Ações registradas na sessão.</div>
+          <div id="hist" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PAGAMENTO -->
+  <dialog id="dlg">
+    <div class="card dlg">
+      <div class="big">Pagamento</div>
+      <div class="muted" id="paySummary" style="margin-top:6px">—</div>
+
+      <div class="row" style="margin-top:10px">
+        <select id="forma">
+          <option value="pix">PIX</option>
+          <option value="dinheiro">Dinheiro</option>
+          <option value="cartao">Cartão</option>
+          <option value="outro">Outro</option>
+        </select>
+        <input id="recebido" placeholder="Recebido (R$)" inputmode="decimal" style="flex:1;min-width:160px">
+      </div>
+
+      <div class="muted" id="trocoLine" style="margin-top:10px">—</div>
+
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button id="cancelar">Cancelar</button>
+        <button class="primary" id="confirmar">Confirmar pagamento</button>
+      </div>
+    </div>
+  </dialog>
+
+<script type="module">
+  import { supabase, money, esc, num, qs, genCode, pedirPin, isVendedor, logEvento, baseStyles } from "./app.js";
+  document.getElementById("css").textContent = baseStyles();
+
+  // --- Sessão code ---
+  let codigo = (qs("sessao") || "").trim();
+  if(!codigo){
+    codigo = genCode();
+    const u = new URL(location.href);
+    u.searchParams.set("sessao", codigo);
+    history.replaceState({}, "", u.toString());
+  }
+  document.getElementById("codigo").textContent = codigo;
+
+  const link = location.origin + location.pathname + `?sessao=${encodeURIComponent(codigo)}`;
+  document.getElementById("link").value = link;
+  document.getElementById("copy").onclick = async()=> {
+    await navigator.clipboard.writeText(link);
+    alert("Link copiado!");
+  };
+
+  document.getElementById("pinBtn").onclick = async()=> {
+    const ok = await pedirPin();
+    if(ok) alert("Modo vendedor ativo neste dispositivo.");
+  };
+
+  // --- get or create session row ---
+  async function getOrCreateSessao(){
+    const { data: found, error: e1 } = await supabase.from("sessoes").select("*").eq("codigo", codigo).maybeSingle();
+    if(e1) throw e1;
+    if(found) return found;
+    const { data: created, error: e2 } = await supabase.from("sessoes").insert({ codigo }).select("*").single();
+    if(e2) throw e2;
+    return created;
+  }
+
+  let sessao = await getOrCreateSessao();
+
+  async function refreshSessao(){
+    const { data, error } = await supabase.from("sessoes").select("*").eq("id", sessao.id).single();
+    if(!error && data) sessao = data;
+
+    document.getElementById("pedidoStatus").textContent = sessao.pedido_status || "PREPARANDO";
+    document.getElementById("pagStatus").textContent = (sessao.pagamento_status || "ABERTO").replaceAll("_"," ");
+    document.getElementById("sessState").textContent = `Sessão: ${sessao.status || "aberta"}`;
+
+    const idTxt = [
+      sessao.tipo ? `Tipo: ${sessao.tipo}` : null,
+      sessao.identificacao ? `ID: ${sessao.identificacao}` : null,
+      sessao.cliente_nome ? `Cliente: ${sessao.cliente_nome}` : null
+    ].filter(Boolean).join(" • ");
+    document.getElementById("idLine").textContent = idTxt || "—";
+
+    // preencher form se vazio
+    document.getElementById("tipo").value = sessao.tipo || "mesa";
+    document.getElementById("identificacao").value = sessao.identificacao || "";
+    document.getElementById("cliente_nome").value = sessao.cliente_nome || "";
+    document.getElementById("cliente_contato").value = sessao.cliente_contato || "";
+    document.getElementById("vendedor_nome").value = sessao.vendedor_nome || "";
+  }
+
+  await refreshSessao();
+
+  // --- Produtos/menu ---
+  async function loadProdutos(){
+    const { data, error } = await supabase.from("produtos").select("*").eq("ativo", true).order("categoria").order("nome");
+    if(error) throw error;
+    return data || [];
+  }
+  let produtosCache = await loadProdutos();
+
+  function renderFiltro(){
+    const cats = Array.from(new Set(produtosCache.map(p=>p.categoria||"Geral")));
+    const sel = document.getElementById("fcat");
+    sel.innerHTML = `<option value="">Todas</option>` + cats.map(c=>`<option>${esc(c)}</option>`).join("");
+  }
+
+  async function loadItens(){
+    const { data, error } = await supabase
+      .from("sessao_itens")
+      .select("id,qtd,produto_id,produtos:produto_id(id,nome,categoria,preco,custo)")
+      .eq("sessao_id", sessao.id);
+    if(error) throw error;
+    return data || [];
+  }
+
+  async function canEditPedido(){
+    await refreshSessao();
+    if(sessao.status !== "aberta"){
+      alert("Sessão fechada.");
+      return false;
+    }
+    return true;
+  }
+
+  async function incItem(produto_id, delta){
+    if(!(await canEditPedido())) return;
+
+    const { data: cur, error: e1 } = await supabase
+      .from("sessao_itens")
+      .select("id,qtd")
+      .eq("sessao_id", sessao.id)
+      .eq("produto_id", produto_id)
+      .maybeSingle();
+    if(e1) throw e1;
+
+    const next = (cur?.qtd || 0) + delta;
+
+    if(next <= 0){
+      if(cur?.id){
+        const { error: eDel } = await supabase.from("sessao_itens").delete().eq("id", cur.id);
+        if(eDel) throw eDel;
+        await logEvento(sessao.id,"ITEM_REMOVEU",`produto=${produto_id}`,"cliente");
+      }
+      return;
+    }
+
+    if(cur?.id){
+      const { error: eUp } = await supabase.from("sessao_itens").update({ qtd: next }).eq("id", cur.id);
+      if(eUp) throw eUp;
+    }else{
+      const { error: eIns } = await supabase.from("sessao_itens").insert({ sessao_id: sessao.id, produto_id, qtd: next });
+      if(eIns) throw eIns;
+    }
+
+    await logEvento(sessao.id,"ITEM_ALTEROU",`produto=${produto_id}, qtd=${next}`,"cliente");
+  }
+
+  function renderMenu(){
+    const cat = document.getElementById("fcat").value;
+    const b = (document.getElementById("busca").value||"").toLowerCase().trim();
+
+    const list = produtosCache
+      .filter(p=>!cat || (p.categoria||"Geral")===cat)
+      .filter(p=>!b || p.nome.toLowerCase().includes(b));
+
+    const menu = document.getElementById("menu");
+    if(!list.length){
+      menu.innerHTML = `<div class="muted">Sem produtos.</div>`;
+      return;
+    }
+
+    menu.innerHTML = list.map(p=>`
+      <div class="item">
+        <div>
+          <div><b>${esc(p.nome)}</b></div>
+          <div class="muted"><span class="pill">${esc(p.categoria||"Geral")}</span> • ${money(p.preco)}</div>
+        </div>
+        <button data-add="${p.id}" class="primary">Adicionar</button>
+      </div>
+    `).join("");
+
+    menu.querySelectorAll("button[data-add]").forEach(btn=>{
+      btn.onclick = async()=>{ await incItem(btn.dataset.add, +1); await renderPedido(); };
+    });
+  }
+
+  document.getElementById("fcat").onchange = renderMenu;
+  document.getElementById("busca").oninput = renderMenu;
+
+  // --- Cupom ---
+  let cupomAtual = null; // {codigo,tipo,valor,descValor}
+  function cupomDesconto(subtotal){
+    if(!cupomAtual) return 0;
+    if(cupomAtual.tipo === "pct"){
+      return Math.max(0, subtotal * (Number(cupomAtual.valor)||0)/100);
+    }
+    return Math.max(0, Number(cupomAtual.valor)||0);
+  }
+
+  async function validarCupom(){
+    const code = (document.getElementById("cupom").value||"").trim().toUpperCase();
+    cupomAtual = null;
+    document.getElementById("cupomInfo").textContent = "—";
+    if(!code) return;
+
+    const { data, error } = await supabase.from("cupons").select("*").eq("codigo", code).maybeSingle();
+    if(error) return alert(error.message);
+    if(!data) return (document.getElementById("cupomInfo").textContent = "Cupom não encontrado.");
+
+    if(!data.ativo) return (document.getElementById("cupomInfo").textContent = "Cupom inativo.");
+    if(data.validade && new Date(data.validade).getTime() < Date.now()) return (document.getElementById("cupomInfo").textContent = "Cupom expirado.");
+    if(data.uso_max != null && Number(data.usados) >= Number(data.uso_max)) return (document.getElementById("cupomInfo").textContent = "Cupom esgotado.");
+
+    cupomAtual = { codigo: data.codigo, tipo: data.tipo, valor: data.valor };
+    document.getElementById("cupomInfo").textContent =
+      `Válido: ${data.tipo==="pct" ? (Number(data.valor)||0)+"%" : money(data.valor)} (usos ${data.usados}/${data.uso_max ?? "∞"})`;
+
+    await logEvento(sessao.id,"CUPOM_VALIDOU",`cupom=${data.codigo}`,"cliente");
+    await renderPedido(); // pra recalcular total
+  }
+
+  document.getElementById("validarCupom").onclick = validarCupom;
+
+  // --- Totais / pedido ---
+  async function computeTotals(){
+    const itens = await loadItens();
+    let subtotal = 0;
+    let custoTotal = 0;
+    let qtd = 0;
+
+    for(const it of itens){
+      const p = it.produtos;
+      subtotal += Number(p.preco) * it.qtd;
+      custoTotal += Number(p.custo) * it.qtd;
+      qtd += it.qtd;
+    }
+
+    const servPct = Math.max(0, num(document.getElementById("servicoPct").value));
+    const servicoValor = subtotal * (servPct/100);
+
+    const descManual = Math.max(0, num(document.getElementById("descontoManual").value));
+    const descCupom = Math.max(0, cupomDesconto(subtotal));
+    const desconto = descManual + descCupom;
+
+    const total = Math.max(0, subtotal + servicoValor - desconto);
+
+    return { itens, subtotal, custoTotal, qtd, servPct, servicoValor, descManual, descCupom, desconto, total };
+  }
+
+  async function renderPedido(){
+    const { itens, subtotal, qtd, total, servicoValor, descManual, descCupom } = await computeTotals();
+
+    const div = document.getElementById("pedido");
+    if(!itens.length){
+      div.innerHTML = `<div class="muted">Nenhum item ainda.</div>`;
+    } else {
+      div.innerHTML = itens.map(it=>{
+        const p = it.produtos;
+        const sub = Number(p.preco) * it.qtd;
+        return `
+          <div class="item">
+            <div>
+              <div><b>${esc(p.nome)}</b></div>
+              <div class="muted">${money(p.preco)} • Subtotal: ${money(sub)}</div>
+            </div>
+            <div class="row" style="gap:6px">
+              <button data-dec="${p.id}">-</button>
+              <b>${it.qtd}</b>
+              <button data-inc="${p.id}">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      div.querySelectorAll("button[data-inc]").forEach(b=> b.onclick = async()=>{ await incItem(b.dataset.inc, +1); await renderPedido(); });
+      div.querySelectorAll("button[data-dec]").forEach(b=> b.onclick = async()=>{ await incItem(b.dataset.dec, -1); await renderPedido(); });
+    }
+
+    document.getElementById("subtotal").textContent = money(subtotal);
+    document.getElementById("qtd").textContent = String(qtd);
+    document.getElementById("total").textContent = money(total);
+
+    const cupomTxt = cupomAtual ? `${cupomAtual.codigo}` : "—";
+    document.getElementById("paySummary").textContent =
+      `Subtotal ${money(subtotal)} • Serviço ${money(servicoValor)} • Desc.Manual ${money(descManual)} • Desc.Cupom ${money(descCupom)} • Total ${money(total)} • Cupom ${cupomTxt}`;
+  }
+
+  document.getElementById("recalcular").onclick = renderPedido;
+
+  // --- salvar identificação ---
+  document.getElementById("salvarId").onclick = async()=>{
+    const payload = {
+      tipo: document.getElementById("tipo").value,
+      identificacao: (document.getElementById("identificacao").value||"").trim(),
+      cliente_nome: (document.getElementById("cliente_nome").value||"").trim(),
+      cliente_contato: (document.getElementById("cliente_contato").value||"").trim(),
+      vendedor_nome: (document.getElementById("vendedor_nome").value||"").trim(),
+    };
+
+    // cliente pode salvar; vendedor também
+    const { error } = await supabase.from("sessoes").update(payload).eq("id", sessao.id);
+    if(error) return alert(error.message);
+
+    await logEvento(sessao.id,"IDENTIFICACAO_SALVOU",`${payload.tipo} | ${payload.identificacao} | cliente=${payload.cliente_nome}`,(isVendedor()?"vendedor":"cliente"));
+    await refreshSessao();
+    alert("Salvo!");
+  };
+
+  // --- status pedido (vendedor) ---
+  async function setPedidoStatus(st){
+    if(!isVendedor() && !(await pedirPin())) return;
+    const { error } = await supabase.from("sessoes").update({ pedido_status: st }).eq("id", sessao.id);
+    if(error) return alert(error.message);
+    await logEvento(sessao.id,"STATUS_PEDIDO",st,"vendedor");
+    await refreshSessao();
+  }
+
+  document.getElementById("stPrep").onclick = ()=> setPedidoStatus("PREPARANDO");
+  document.getElementById("stFeito").onclick = ()=> setPedidoStatus("FEITO");
+  document.getElementById("stEnt").onclick = ()=> setPedidoStatus("ENTREGUE");
+
+  // --- histórico ---
+  async function renderHist(){
+    const { data, error } = await supabase
+      .from("sessao_eventos")
+      .select("*")
+      .eq("sessao_id", sessao.id)
+      .order("created_at",{ascending:false})
+      .limit(50);
+    if(error) return;
+    const div = document.getElementById("hist");
+    if(!data?.length){
+      div.innerHTML = `<div class="muted">Sem eventos ainda.</div>`;
+      return;
+    }
+    div.innerHTML = data.map(e=>`
+      <div class="item">
+        <div>
+          <div><b>${esc(e.tipo||"EVENTO")}</b> <span class="muted">• ${esc(e.autor||"")}</span></div>
+          <div class="muted">${esc(e.detalhe||"")}</div>
+        </div>
+        <div class="muted" style="text-align:right">${new Date(e.created_at).toLocaleString("pt-BR")}</div>
+      </div>
+    `).join("");
+  }
+
+  // --- pagamento ---
+  const dlg = document.getElementById("dlg");
+  document.getElementById("abrirPagamento").onclick = async()=>{
+    if(!isVendedor() && !(await pedirPin())) return;
+    await refreshSessao();
+    if(sessao.status !== "aberta") return alert("Sessão já fechada.");
+    const { total } = await computeTotals();
+    if(total <= 0) return alert("Sem itens.");
+
+    document.getElementById("forma").value = "pix";
+    document.getElementById("recebido").value = String(total.toFixed(2));
+    document.getElementById("trocoLine").textContent = "—";
+    dlg.showModal();
+    calcTrocoPreview();
+  };
+
+  document.getElementById("cancelar").onclick = ()=> dlg.close();
+
+  function calcTrocoPreview(){
+    const forma = document.getElementById("forma").value;
+    const recebido = Math.max(0, num(document.getElementById("recebido").value));
+    // total calculado atual
+    computeTotals().then(({ total })=>{
+      const troco = (forma === "dinheiro") ? Math.max(0, recebido - total) : 0;
+      document.getElementById("trocoLine").textContent =
+        `Total: ${money(total)} • Recebido: ${money(recebido)} • Troco: ${money(troco)}`;
+    });
+  }
+
+  document.getElementById("forma").onchange = calcTrocoPreview;
+  document.getElementById("recebido").oninput = calcTrocoPreview;
+
+  async function confirmarPagamento(){
+    if(!isVendedor() && !(await pedirPin())) return;
+
+    await refreshSessao();
+    if(sessao.status !== "aberta") return alert("Sessão já fechada.");
+
+    const forma = document.getElementById("forma").value;
+    const recebidoIn = Math.max(0, num(document.getElementById("recebido").value));
+
+    const t = await computeTotals();
+    const recebido = (forma === "dinheiro") ? recebidoIn : t.total;
+    const troco = (forma === "dinheiro") ? Math.max(0, recebido - t.total) : 0;
+
+    // valida cupom novamente no momento do pagamento
+    let cupomData = null;
+    if(cupomAtual?.codigo){
+      const { data } = await supabase.from("cupons").select("*").eq("codigo", cupomAtual.codigo).maybeSingle();
+      cupomData = data || null;
+      if(!cupomData || !cupomData.ativo) return alert("Cupom inválido/inativo. Valide novamente.");
+      if(cupomData.validade && new Date(cupomData.validade).getTime() < Date.now()) return alert("Cupom expirado.");
+      if(cupomData.uso_max != null && Number(cupomData.usados) >= Number(cupomData.uso_max)) return alert("Cupom esgotado.");
+    }
+
+    // grava pagamento (upsert)
+    const payloadPay = {
+      sessao_id: sessao.id,
+      subtotal: t.subtotal,
+      servico_pct: t.servPct,
+      desconto: t.desconto,
+      total: t.total,
+      forma,
+      recebido,
+      troco,
+      cupom_codigo: cupomData?.codigo || null,
+      cupom_tipo: cupomData?.tipo || null,
+      cupom_valor: cupomData?.valor || 0
+    };
+
+    const { error: ePay } = await supabase.from("pagamentos").upsert(payloadPay, { onConflict: "sessao_id" });
+    if(ePay) return alert(ePay.message);
+
+    // incrementa usos do cupom (apenas ao pagar)
+    if(cupomData?.id){
+      await supabase.from("cupons").update({ usados: Number(cupomData.usados||0) + 1 }).eq("id", cupomData.id);
+    }
+
+    const pagStatus =
+      forma === "pix" ? "PAGO_PIX" :
+      forma === "dinheiro" ? "PAGO_DINHEIRO" :
+      forma === "cartao" ? "PAGO_CARTAO" : "PAGO_OUTRO";
+
+    const { error: eClose } = await supabase
+      .from("sessoes")
+      .update({ status:"fechada", closed_at: new Date().toISOString(), pagamento_status: pagStatus })
+      .eq("id", sessao.id);
+    if(eClose) return alert(eClose.message);
+
+    await logEvento(sessao.id,"PAGOU",`${pagStatus} • total=${t.total} • troco=${troco}`,"vendedor");
+
+    dlg.close();
+    await refreshSessao();
+    alert("Pagamento confirmado e sessão fechada!");
+  }
+
+  document.getElementById("confirmar").onclick = confirmarPagamento;
+
+  // init render
+  renderFiltro();
+  renderMenu();
+  await renderPedido();
+  await renderHist();
+
+  // realtime subscriptions
+  supabase.channel("rt_sessao_"+sessao.id)
+    .on("postgres_changes", { event:"*", schema:"public", table:"sessao_itens" }, async (p)=>{
+      const sid = p?.new?.sessao_id || p?.old?.sessao_id;
+      if(sid === sessao.id) await renderPedido();
+    })
+    .on("postgres_changes", { event:"*", schema:"public", table:"sessoes" }, async (p)=>{
+      const id = p?.new?.id || p?.old?.id;
+      if(id === sessao.id) await refreshSessao();
+    })
+    .on("postgres_changes", { event:"*", schema:"public", table:"sessao_eventos" }, async (p)=>{
+      const sid = p?.new?.sessao_id || p?.old?.sessao_id;
+      if(sid === sessao.id) await renderHist();
+    })
+    .subscribe();
+</script>
+</body>
+</html>
